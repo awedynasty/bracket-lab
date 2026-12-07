@@ -235,7 +235,39 @@ def load_bpi() -> dict[str, dict]:
     return out
 
 
+NET_MANUAL = Path(__file__).parent / "net_manual.tsv"
+
+
+def load_net_manual(matcher: TeamMatcher) -> tuple[dict[str, int], dt.date | None]:
+    """Official NET pasted by the owner from stats.ncaa.org (that site blocks automated tools).
+    First line carries "date: YYYY-MM-DD"."""
+    if not NET_MANUAL.exists():
+        return {}, None
+    lines = NET_MANUAL.read_text().splitlines()
+    m = re.search(r"date:\s*(\d{4}-\d{2}-\d{2})", " ".join(l for l in lines if l.startswith("#")))
+    as_of = dt.date.fromisoformat(m.group(1)) if m else None
+    rows = [l.split("\t") for l in lines if l and not l.startswith("#")][1:]
+    out = {}
+    for r in rows:
+        espn_id = matcher.find(r[0])
+        if espn_id and r[1].strip().isdigit():
+            out[espn_id] = int(r[1])
+    return out, as_of
+
+
 def load_net(matcher: TeamMatcher, season_start: dt.date) -> tuple[dict[str, int], str | None]:
+    """NET rank keyed by ESPN id: NCAA.com's page, or the owner's pasted copy of the official
+    nitty gritty when that's newer (NCAA.com can lag the official release)."""
+    web, web_as_of = load_net_ncaa_com(matcher, season_start)
+    manual, manual_as_of = load_net_manual(matcher)
+    web_date = dt.date.fromisoformat(web_as_of) if web_as_of else None
+    if manual and manual_as_of and manual_as_of >= season_start and (not web or not web_date or manual_as_of > web_date):
+        log(f"NET: using the pasted official NET from {manual_as_of} ({len(manual)} teams)")
+        return manual, manual_as_of.isoformat()
+    return web, web_as_of
+
+
+def load_net_ncaa_com(matcher: TeamMatcher, season_start: dt.date) -> tuple[dict[str, int], str | None]:
     """NET rank keyed by ESPN id. Empty if the NCAA hasn't released this season's NET yet."""
     try:
         page = fetch(NET_URL, as_json=False)

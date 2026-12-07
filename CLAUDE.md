@@ -20,6 +20,10 @@ Python standard library.
   API (successor to toRvik) has no data after June 2025, so it isn't used.
 - Name matching across sources: `norm()` + `TeamMatcher`, with overrides in
   `scripts/team_aliases.json`. Watch the updater's log for "unmatched".
+- NET sources: NCAA.com's NET page, or `scripts/net_manual.tsv` (official nitty gritty the owner
+  pasted from stats.ncaa.org, which blocks automated tools; header line has `date:`). Whichever is
+  newer wins, so NCAA.com takes over once it updates. Warren Nolan's 2027 NET page showed last
+  season's Selection Sunday NET with current records: don't use it.
 - Quads use NET once the current season's NET is published; until then BPI rank.
   Cutoffs are in `QUAD_CUTOFFS`. `quad: 0` means a non-D1 opponent.
 - Bracketology: `scripts/bracket_model.py` (stdlib logistic + linear regression on log ranks)
