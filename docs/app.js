@@ -707,7 +707,8 @@ async function renderCharts() {
     <section class="card">
       <div class="card-head"><span>Best vs. Most Deserving</span></div>
       <div class="chart-note">Every D1 team: how good it is (Torvik rank, across) against what its results have earned
-        (Wins Above Bubble rank, up). Teams above the dashed line have résumés ahead of their rating; below it, the reverse.</div>
+        (Wins Above Bubble rank, up). Teams above the dashed line have résumés ahead of their rating; below it, the reverse.
+        Hover or tap a logo for details; click to open the team.</div>
       <div class="controls chart-controls">
         <select id="sc-conf" aria-label="Highlight a conference"><option value="">Highlight a conference…</option>
           ${confs.map((c) => `<option>${esc(c)}</option>`).join("")}</select>

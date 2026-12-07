@@ -9,6 +9,14 @@ const Charts = (() => {
   const fmtDay = (iso) => { const [, m, d] = iso.split("-"); return `${+m}/${+d}`; };
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const toTime = (iso) => Date.parse(iso + "T12:00:00");
+  const darkMode = () => window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  // Small logo via ESPN's resizer (~1.7 KB each instead of ~25 KB); dark-background version in dark mode.
+  function smallLogo(url, px = 48) {
+    if (!url || !url.includes("/i/teamlogos/")) return url;
+    let path = url.replace(/^https?:\/\/a\.espncdn\.com/, "");
+    if (darkMode()) path = path.replace("/500/", "/500-dark/");
+    return `https://a.espncdn.com/combiner/i?img=${path}&h=${px}&w=${px}`;
+  }
 
   // Trend series: fixed order and color slot, so a team's lines keep their colors.
   const SERIES = [
@@ -238,17 +246,28 @@ const Charts = (() => {
         el(s, "text", { x: x(1.5), y: y(250), class: "corner", "text-anchor": "end" }, "Rating ahead of résumé");
       }
       const hl = opts.highlight || (() => false);
-      const ordered = [...pts].sort((a, b) => hl(a) - hl(b)); // highlighted on top
+      const anyOn = pts.some(hl);
+      // Draw order: weaker teams first so the best (and any highlighted) logos sit on top.
+      const ordered = [...pts].sort((a, b) => (hl(a) - hl(b)) || ((b.masterRank || 999) - (a.masterRank || 999)));
+      const base = W < 500 ? 15 : 20;
       for (const t of ordered) {
         const on = hl(t);
-        const c = el(s, "circle", { cx: x(t.trank), cy: y(t.wabRank), r: on ? 5.5 : 4, class: on ? "dot hl" : "dot base" });
+        const size = on ? base + 8 : base;
+        const cx = x(t.trank), cy = y(t.wabRank);
+        let c;
+        if (t.logo) {
+          c = el(s, "image", { href: smallLogo(t.logo), x: cx - size / 2, y: cy - size / 2, width: size, height: size,
+            class: `logo-pt${anyOn && !on ? " faded" : ""}${on ? " on" : ""}`, preserveAspectRatio: "xMidYMid meet" });
+        } else {
+          c = el(s, "circle", { cx, cy, r: on ? 6 : 4.5, class: on ? "dot hl" : "dot base" });
+        }
         const html = `<b>${esc(t.name)}</b> <span class="tip-dim">${esc(t.confShort)} · ${t.wins}-${t.losses}</span><br>
           Torvik ${t.trank} · WAB ${t.wabRank}${t.masterRank ? ` · Master ${t.masterRank}` : ""}`;
         c.addEventListener("pointerenter", (e) => showTip(e, html));
         c.addEventListener("pointermove", (e) => showTip(e, html));
         c.addEventListener("pointerleave", hideTip);
         c.addEventListener("click", () => { hideTip(); location.hash = `#/team/${t.id}`; });
-        if (on && opts.labelHighlighted) el(s, "text", { x: x(t.trank) + 7, y: y(t.wabRank) + 4, class: "lbl" }, t.name);
+        if (on && opts.labelHighlighted) el(s, "text", { x: cx + size / 2 + 4, y: cy + 4, class: "lbl halo" }, t.name);
       }
       container.appendChild(s);
     });
@@ -286,6 +305,9 @@ const Charts = (() => {
       container.appendChild(s);
     });
   }
+
+  // Logos switch between light and dark versions when the device theme changes.
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", redrawAll);
 
   return { resume, trends, scatter, movers, redrawAll, hideTip };
 })();

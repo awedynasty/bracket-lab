@@ -434,3 +434,7 @@ svg.chart .pt.s4 { fill: var(--s4); } svg.chart .pt.s5 { fill: var(--s5); } svg.
 .chart-tip .tip-row b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
 .legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .legend .legend-note { font-style: italic; }
+svg.chart image.logo-pt { cursor: pointer; transition: opacity .15s; }
+svg.chart image.logo-pt.faded { opacity: .18; }
+svg.chart image.logo-pt:hover { opacity: 1; }
+svg.chart .lbl.halo { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
