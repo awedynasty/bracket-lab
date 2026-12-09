@@ -242,6 +242,10 @@ async function renderTeam(id) {
       </div>
       <div class="side">
         ${projCard(t)}
+        ${t.proj && t.proj.winDist ? `<section class="card">
+          <div class="card-head"><span>Projected Win Total</span><span class="dim-head">${(state.meta.sims || 5000).toLocaleString()} simulated seasons</span></div>
+          <div class="chart-box" id="win-hist"></div>
+        </section>` : ""}
         ${listCard("Last 5 Games", last5, "No games played yet.")}
         ${listCard("Next 5 Games", next5, "No games left on the schedule.")}
         ${standingsCard(t, confTeams)}
@@ -255,6 +259,7 @@ async function renderTeam(id) {
   document.getElementById("pick-team").addEventListener("change", (e) => { location.hash = `#/team/${e.target.value}`; });
   Charts.resume(document.getElementById("resume-chart"), games, { byId: state.byId, rankLabel: rankSourceLabel() });
   Charts.trends(document.getElementById("trend-chart"), detail.trend);
+  if (document.getElementById("win-hist")) Charts.winHistogram(document.getElementById("win-hist"), t.proj);
   app.querySelectorAll(".standings tr[data-id]").forEach((tr) =>
     tr.addEventListener("click", () => { location.hash = `#/team/${tr.dataset.id}`; }));
 }

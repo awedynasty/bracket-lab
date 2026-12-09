@@ -306,8 +306,59 @@ const Charts = (() => {
     });
   }
 
+  // ---------- 5. Projected win totals (histogram) ----------
+  // proj: {winsMin, winDist: [share of seasons for winsMin, winsMin+1, ...], wins, losses}
+  function winHistogram(container, proj) {
+    mount(container, () => {
+      container.innerHTML = "";
+      if (!proj || !proj.winDist || !proj.winDist.length) { container.innerHTML = `<div class="empty">No projection yet.</div>`; return; }
+      // Trim tails under 0.5% so the bars that matter get the width.
+      let lo = 0, hi = proj.winDist.length - 1;
+      while (lo < hi && proj.winDist[lo] < 0.005) lo++;
+      while (hi > lo && proj.winDist[hi] < 0.005) hi--;
+      const dist = proj.winDist.slice(lo, hi + 1), first = proj.winsMin + lo;
+      const total = Math.round(proj.wins + proj.losses);
+      const W = Math.max(260, container.clientWidth), H = 150;
+      const m = { t: 18, r: 6, b: 24, l: 6 };
+      const s = svg(W, H, "How many games the team wins across simulated seasons");
+      const max = Math.max(...dist);
+      const best = dist.indexOf(max);
+      const slot = (W - m.l - m.r) / dist.length, gap = 2, bw = Math.max(2, slot - gap);
+      const yb = H - m.b, hh = H - m.t - m.b;
+      el(s, "line", { x1: m.l, x2: W - m.r, y1: yb, y2: yb, class: "grid" });
+      const every = Math.ceil(dist.length / Math.max(4, Math.floor((W - m.l - m.r) / 28)));
+      dist.forEach((v, i) => {
+        const wins = first + i, x0 = m.l + i * slot + gap / 2, h = Math.max(1, (v / max) * hh);
+        // bar with a rounded top, flat on the baseline
+        const r = Math.min(4, bw / 2, h);
+        el(s, "path", { d: `M${x0},${yb}V${yb - h + r}Q${x0},${yb - h} ${x0 + r},${yb - h}H${x0 + bw - r}Q${x0 + bw},${yb - h} ${x0 + bw},${yb - h + r}V${yb}Z`,
+          class: i === best ? "hbar best" : "hbar" });
+        if (i === best) el(s, "text", { x: x0 + bw / 2, y: yb - h - 5, class: "val", "text-anchor": "middle" }, `${Math.round(v * 100)}%`);
+        if (i % every === 0 || i === best) el(s, "text", { x: x0 + bw / 2, y: H - 7, class: "axis", "text-anchor": "middle" }, wins);
+        const hit = el(s, "rect", { x: x0 - gap / 2, y: m.t, width: slot, height: hh + 4, class: "hit" });
+        const html = `<b>${wins}-${total - wins}</b><br>${v >= 0.0005 ? (v * 100).toFixed(v < 0.01 ? 1 : 0) : "<0.1"}% of simulated seasons`;
+        hit.addEventListener("pointerenter", (e) => showTip(e, html));
+        hit.addEventListener("pointermove", (e) => showTip(e, html));
+        hit.addEventListener("pointerleave", hideTip);
+      });
+      container.appendChild(s);
+      // Summary line: most likely total and the middle-80% range.
+      let acc = 0, p10 = null, p90 = null;
+      proj.winDist.forEach((v, i) => {
+        acc += v;
+        if (p10 == null && acc >= 0.1) p10 = proj.winsMin + i;
+        if (p90 == null && acc >= 0.9) p90 = proj.winsMin + i;
+      });
+      const note = document.createElement("div");
+      note.className = "hist-note";
+      note.innerHTML = `Most likely <b>${first + best}-${total - first - best}</b> (${Math.round(max * 100)}% of seasons).
+        80% of seasons end between <b>${p10}</b> and <b>${p90}</b> wins.`;
+      container.appendChild(note);
+    });
+  }
+
   // Logos switch between light and dark versions when the device theme changes.
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", redrawAll);
 
-  return { resume, trends, scatter, movers, redrawAll, hideTip };
+  return { resume, trends, scatter, movers, winHistogram, redrawAll, hideTip };
 })();

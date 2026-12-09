@@ -47,7 +47,8 @@ Python standard library.
 - Projection: `scripts/simulate.py` gives every remaining game a win chance from Torvik
   adjO/adjD/tempo (+3 pts home edge, margin SD 11) and plays the season out N_SIMS=5000 times,
   recomputing WAB (bubble team = Torvik #60 strength, which matches Torvik's published WAB),
-  conference champions and the bracket model each run. Output: `team.proj` in teams.json,
+  conference champions and the bracket model each run. Output: `team.proj` in teams.json
+  (incl. `winsMin` + `winDist`, the share of seasons ending at each win total, for the histogram),
   `winProb` on upcoming games, and `bracket.json` -> `projected` (the "Projected Selection
   Sunday" toggle). Conference tournaments aren't simulated; auto bids = regular-season champ.
 - `docs/data/history/<date>.json` is a daily snapshot (ranks, Master Rank, bid odds `inField`,

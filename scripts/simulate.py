@@ -105,6 +105,7 @@ def simulate(teams, games_by_team, predictor, bracket_model_module, model, n_sim
     in_field = [0] * n
     auto = [0] * n
     seeds = [Counter() for _ in range(n)]
+    win_totals = [Counter() for _ in range(n)]   # final win total -> number of simulated seasons
 
     sim_games = [(idx.get(a), idx.get(b) if b else None, p, pa, pb, c) for a, b, p, pa, pb, c in games]
     for _ in range(n_sims):
@@ -162,6 +163,7 @@ def simulate(teams, games_by_team, predictor, bracket_model_module, model, n_sim
 
         for i in range(n):
             sum_w[i] += w[i]
+            win_totals[i][w[i]] += 1
             sum_cw[i] += cw[i]
             sum_cl[i] += cl[i]
             sum_wab[i] += wab[i]
@@ -181,6 +183,10 @@ def simulate(teams, games_by_team, predictor, bracket_model_module, model, n_sim
             "inField": round(in_field[i] / n_sims, 3),
             "autoBid": round(auto[i] / n_sims, 3),
             "seedOdds": [round(seeds[i][s] / n_sims, 3) for s in range(1, 17)],
+            # Share of simulated seasons ending with each win total, from winsMin upward.
+            "winsMin": min(win_totals[i]),
+            "winDist": [round(win_totals[i][k] / n_sims, 4)
+                        for k in range(min(win_totals[i]), max(win_totals[i]) + 1)],
         }
     # Expected final WAB rank
     for r, tid in enumerate(sorted(proj, key=lambda t: -proj[t]["wab"]), 1):

@@ -438,3 +438,7 @@ svg.chart image.logo-pt { cursor: pointer; transition: opacity .15s; }
 svg.chart image.logo-pt.faded { opacity: .18; }
 svg.chart image.logo-pt:hover { opacity: 1; }
 svg.chart .lbl.halo { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+svg.chart .hbar { fill: color-mix(in srgb, var(--amber) 45%, transparent); }
+svg.chart .hbar.best { fill: var(--amber); }
+.hist-note { font-size: 12px; color: var(--muted); padding: 6px 2px 0; }
+.hist-note b { color: var(--ink); font-variant-numeric: tabular-nums; }
