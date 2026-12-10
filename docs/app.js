@@ -575,6 +575,7 @@ async function renderBracket() {
   const mode = hasProj && (store.get("bracketMode") || "today") === "projected" ? "projected" : "today";
   const view = mode === "projected" ? b.projected : b;
   const P = mode === "projected";
+  const showBracket = store.get("bracketView") === "bracket" && !!view.bracket;
   const lines = [];
   for (const r of view.field) (lines[r.seed] ||= []).push(r);
 
@@ -629,7 +630,11 @@ async function renderBracket() {
       <b>${bt.seedWithin1Pct}%</b> of the time (exact ${bt.seedExactPct}%).
       Conference champions (AQ) are projected as the league leader. It's noisy early in the season and sharpens by March.
     </div>`}
-    <div class="bracket-layout">
+    ${view.bracket ? `<div class="mode-toggle view-toggle" role="tablist" aria-label="Layout">
+      <button role="tab" data-view="list" class="${showBracket ? "" : "on"}" aria-selected="${!showBracket}">Seed list</button>
+      <button role="tab" data-view="bracket" class="${showBracket ? "on" : ""}" aria-selected="${showBracket}">Bracket</button>
+    </div>` : ""}
+    ${showBracket ? bracketView(view.bracket, P) : `<div class="bracket-layout">
       <section class="card">
         <div class="card-head"><span>Seed List</span><span class="dim-head">AQ = auto bid · OR = Opening Round</span></div>
         <div class="seed-lines">${lines.map((l, seed) => l ? `<div class="seed-line">
@@ -648,7 +653,7 @@ async function renderBracket() {
           <table class="bubble"><tbody>${multi.map(([c, n]) => `<tr><td>${esc(c)}</td><td class="num c">${n}</td></tr>`).join("")}</tbody></table>
         </section>
       </div>
-    </div>
+    </div>`}
     <section class="card guide-card">
       <div class="card-head"><span>What a Ranking Has Meant on Selection Sunday</span></div>
       <div class="guide-tabs" role="tablist">
@@ -675,10 +680,59 @@ async function renderBracket() {
     drawGuide(btn.dataset.mode);
   }));
   drawGuide("avgSeed");
-  app.querySelectorAll(".mode-toggle button").forEach((btn) => btn.addEventListener("click", () => {
+  app.querySelectorAll(".mode-toggle button[data-mode]").forEach((btn) => btn.addEventListener("click", () => {
     store.set("bracketMode", btn.dataset.mode);
     renderBracket();
   }));
+  app.querySelectorAll(".view-toggle button[data-view]").forEach((btn) => btn.addEventListener("click", () => {
+    store.set("bracketView", btn.dataset.view);
+    renderBracket();
+  }));
+}
+
+// Full four-region bracket (built nightly by scripts/bracketing.py from the seed list).
+function bracketView(br, projected) {
+  const T = (id) => state.byId[id];
+  const team = (id) => {
+    const t = T(id);
+    const rec = projected && t.proj ? projRec(t.proj.wins, t.proj.losses) : `${t.wins}-${t.losses}`;
+    return `<a class="bk-team" href="#/team/${t.id}" title="${esc(t.name)} · ${esc(t.conf)} · ${rec}">
+      ${logo(t)}<span class="nm">${esc(t.name)}</span><span class="rec num">${rec}</span></a>`;
+  };
+  const POD_LABEL = ["1/16/8/9", "5/12/4/13", "6/11/3/14", "7/10/2/15"];
+  const region = (r) => `<section class="card bk-region">
+    <div class="card-head"><span>${esc(r.name)}</span><span class="dim-head">${esc(r.city)} · ${esc(r.venue)}</span></div>
+    ${[0, 1, 2, 3].map((k) => {
+      const pod = r.slots.slice(k * 4, k * 4 + 4);
+      const site = pod[0].site;
+      return `<div class="bk-pod">
+        <div class="bk-site">${esc(site || "")} <span class="dim">· ${esc(pod[0].days || "")} · seeds ${POD_LABEL[k]}</span></div>
+        ${pod.map((s, i) => `${i % 2 === 0 ? `<div class="bk-game">` : ""}
+          <div class="bk-row"><span class="bk-seed">${s.seed}</span>
+            <span class="bk-teams">${s.teams.length === 2
+              ? `<span class="tag ff" title="Opening Round game: the winner takes this spot">OR</span>${team(s.teams[0])}<span class="bk-or">vs</span>${team(s.teams[1])}`
+              : s.teams.map(team).join("")}</span></div>
+        ${i % 2 === 1 ? `</div>` : ""}`).join("")}
+      </div>`;
+    }).join("")}
+    <div class="bk-foot dim">Top-four seed total: ${r.topSeedTotal}</div>
+  </section>`;
+  const byName = Object.fromEntries(br.regions.map((r) => [r.name, r]));
+  const ff = br.finalFour.map(([a, b]) => `<b>${esc(a)}</b> vs <b>${esc(b)}</b>`).join(" · ");
+  return `
+    <div class="notice bk-notice">Built with the NCAA's bracketing rules (2026–27 "Principles and Procedures"): 1 seeds pick the
+      closest site and region in seed order; the first four teams from a conference on lines 1–4 go to different regions;
+      conference teams that met 2+ times can't meet early; teams stay as close to campus as possible; regions balanced
+      (top-four totals within ${br.balanceSpread} points). <b>National semifinals:</b> ${ff}.</div>
+    <div class="bk-grid">${br.regions.map(region).join("")}</div>
+    <section class="card bk-opening">
+      <div class="card-head"><span>Opening Round</span><span class="dim-head">Tue & Wed · Dayton and Wichita</span></div>
+      <div class="table-wrap"><table class="bubble pin"><tbody>${br.opening.map((g) => `<tr>
+        <td><span class="bk-pair">${team(g.teams[0])}<span class="dim">vs</span>${team(g.teams[1])}</span></td>
+        <td class="num c">${g.seed}-seed</td><td>${esc(g.region || "")}</td><td class="dim">${esc(g.site)}</td></tr>`).join("")}
+      </tbody></table></div>
+      ${br.notes && br.notes.length ? `<div class="empty">Couldn't meet every rule: ${br.notes.map(esc).join("; ")}</div>` : ""}
+    </section>`;
 }
 
 // ---------- charts page ----------

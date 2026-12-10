@@ -35,6 +35,12 @@ Python standard library.
   (12 lowest AQs -> 16 line + half the 15 line; 12 lowest at-large). `bracket_model.FORMAT_76`
   is CURRENT_FORMAT; backtests use FORMAT_68 since past seasons were 68. Selection odds are
   recalibrated so expected at-large bids = available slots.
+- Full bracket: `scripts/bracketing.py` turns each seed list (today + projected) into four regions,
+  pods/sites and Opening Round games per the NCAA's 2026-27 "Principles and Procedures" (PDF on
+  ncaaorg.s3.amazonaws.com). 2027 sites/days and regionals are hard-coded at the top (update yearly).
+  Uses arena lat/lon from SportsDataIO for distance and head-to-head counts from schedules.
+  Not modeled: the >3-games-in-a-building rule and host restrictions. Output: `bracket.json` ->
+  `bracket` and `projected.bracket`; shown via the Seed list / Bracket switch on Bracketology.
 - Master Rank (owner's Power BI measure): average of BPI, NET, SOR, Torvik, WAB ranks (KenPom/KPI
   were in the original but have no daily feed); `masterAvg` / `masterRank` in teams.json.
 - History file: `scripts/build_bracket_history.py --massey <MMasseyOrdinals.csv>`. Torvik

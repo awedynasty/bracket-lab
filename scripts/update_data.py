@@ -196,6 +196,8 @@ def load_sportsdata(matcher: TeamMatcher) -> dict[str, dict]:
                     "name": arena.get("Name"),
                     "city": ", ".join(x for x in (arena.get("City"), arena.get("State")) if x),
                     "capacity": arena.get("Capacity"),
+                    "lat": arena.get("GeoLat"),
+                    "lon": arena.get("GeoLong"),
                 } if arena else None,
                 "roster": [
                     {
@@ -632,6 +634,25 @@ def build_movers(trends: dict, n: int = 8) -> dict | None:
             "down": [r for r in rows if r["change"] < 0][::-1][:n]}
 
 
+def add_brackets(bracket: dict, teams_out: list[dict], games_by_team: dict[str, list[dict]]) -> None:
+    """Full 76-team bracket (regions, sites, Opening Round) for both the today and projected fields."""
+    import bracketing
+
+    by_id = {t["id"]: t for t in teams_out}
+    h2h: dict[frozenset, int] = {}
+    for tid, games in games_by_team.items():
+        for g in games:
+            if g["oppId"] in by_id and tid < g["oppId"]:   # count each game once
+                key = frozenset((tid, g["oppId"]))
+                h2h[key] = h2h.get(key, 0) + 1
+    for view in (bracket, bracket.get("projected") or {}):
+        if view.get("field"):
+            try:
+                view["bracket"] = bracketing.build(view["field"], by_id, h2h)
+            except Exception as e:  # never let bracketing break the nightly update
+                log(f"Bracket build failed: {e}")
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "team").mkdir(exist_ok=True)
@@ -723,6 +744,7 @@ def main() -> int:
     add_master_rank(teams_out)
     bracket = build_bracket(teams_out)
     bracket["projected"] = project_season(teams_out, games_by_team)
+    add_brackets(bracket, teams_out, games_by_team)
     save_snapshot(teams_out, rank_source)
     trends = build_trends()
     bracket["movers"] = build_movers(trends)
