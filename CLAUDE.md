@@ -14,8 +14,10 @@ Python standard library.
   Torvik T-Rank/WAB come from the published `barttorvik.com/<year>_team_results.csv`; its
   HTML pages sit behind a browser check, so don't scrape or work around those.
   Torvik's host (CloudFront) blocks GitHub Actions servers (403). Bart Torvik OK'd a nightly
-  download, so a Claude scheduled task runs `scripts/fetch_torvik.py` at 3:31 AM ET and pushes
-  `docs/data/torvik_cache.json`; the 4:17 AM GitHub job then uses that copy. If the copy is
+  download, so a Claude scheduled task ("Bracket Lab: nightly Torvik pull + refresh", fires into the
+  owner's main Claude session, which has push access) runs the full `update_data.py` at 3:31 AM ET
+  and pushes; the 4:17 AM GitHub job then reuses that day's `docs/data/torvik_cache.json`.
+  (The older fresh-session task couldn't push and is paused.) If the copy is
   older than today, the site shows a "Torvik data from <date>" notice. Never disguise requests. The cbbdata
   API (successor to toRvik) has no data after June 2025, so it isn't used.
 - Name matching across sources: `norm()` + `TeamMatcher`, with overrides in
