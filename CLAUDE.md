@@ -66,9 +66,15 @@ Python standard library.
 - Charts: `docs/charts.js` draws hand-made SVG charts (résumé dots, ranking trends, Torvik-vs-WAB
   scatter, movers bars) with a shared tooltip; colors are `--s1..--s6` in style.css (reference
   dataviz palette, validated light + dark). Route `#/charts`; résumé + trends also on team pages.
-- Front end: `docs/index.html`, `docs/app.js` (hash routes `#/`, `#/team/<id>`, `#/margin`, `#/compare/<id>/<id>`, `#/bracket`, `#/charts`),
+- Daily Recap / YouTube Short: `scripts/recap.py` (called at the end of update_data) writes
+  `docs/data/recap.json`: last night's results, one-day bid-odds movers, 1 seeds today and projected,
+  bubble, a ~30 s script and a YouTube title. `docs/recap.js` draws a 1080x1920 animated stage
+  (route `#/recap`; `#/recap/render` is the bare paused stage). `node scripts/render_short.js out.mp4`
+  (Playwright + ffmpeg, only on the Claude machine) steps `window.recapSeek` frame by frame at 30 fps.
+  MP4s are NOT committed (repo bloat); the nightly Claude job sends the file to the owner instead.
+- Front end: `docs/index.html`, `docs/app.js` (hash routes `#/`, `#/team/<id>`, `#/margin`, `#/compare/<id>/<id>`, `#/bracket`, `#/charts`, `#/recap`),
   `docs/style.css` (colors are CSS variables at the top, with dark mode).
-- After changing `docs/app.js`, `docs/charts.js` or `docs/style.css`, bump the `?v=` version on all in
+- After changing `docs/app.js`, `docs/charts.js`, `docs/recap.js` or `docs/style.css`, bump the `?v=` version on all in
   `docs/index.html` so phones don't keep serving the old cached files.
 - Test: run the updater with `SPORTSDATA_KEY` set, serve `docs/` with
   `python3 -m http.server`, and check a team page at desktop and phone widths.

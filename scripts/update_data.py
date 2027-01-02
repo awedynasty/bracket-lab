@@ -766,6 +766,12 @@ def main() -> int:
     }
     (OUT / "teams.json").write_text(json.dumps(meta, separators=(",", ":")))
 
+    try:  # daily recap for the YouTube Short (docs/data/recap.json)
+        import recap
+        r = recap.build()
+        log(f"Recap: {r['words']} words, {r['seconds']} s")
+    except Exception as e:
+        log(f"Recap failed: {e}")
     log(f"Wrote {len(teams_out)} teams to {OUT}")
     return 0
 

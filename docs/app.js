@@ -6,6 +6,8 @@
 //         #/compare/<id>/<id> -> two teams side by side
 //         #/bracket     -> seed list + bubble watch, today or projected (data/bracket.json)
 //         #/charts      -> movers, best-vs-deserving scatter, team résumé + trend charts
+//         #/recap       -> daily recap: animated 9:16 Short preview + 30-second script
+//         #/recap/render -> the bare 1080x1920 stage, paused, for scripts/render_short.js
 
 const state = { meta: null, byId: {}, sort: null, search: "", conf: "", modTop: "50", modConf: "" };
 const app = document.getElementById("app");
@@ -52,8 +54,10 @@ async function boot() {
 function route() {
   const m = location.hash.match(/^#\/team\/(\w+)/);
   const c = location.hash.match(/^#\/compare(?:\/(\w*))?(?:\/(\w*))?/);
+  if (location.hash.startsWith("#/recap/render")) { renderRecapForVideo(); return; }
   const page = m ? "team" : c ? "compare" : location.hash.startsWith("#/margin") ? "margin"
-    : location.hash.startsWith("#/bracket") ? "bracket" : location.hash.startsWith("#/charts") ? "charts" : "home";
+    : location.hash.startsWith("#/bracket") ? "bracket" : location.hash.startsWith("#/charts") ? "charts"
+    : location.hash.startsWith("#/recap") ? "recap" : "home";
   Charts.hideTip();
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("active", a.dataset.nav === page));
   if (m && state.byId[m[1]]) renderTeam(m[1]);
@@ -61,6 +65,7 @@ function route() {
   else if (page === "margin") renderMargin();
   else if (page === "bracket") renderBracket();
   else if (page === "charts") renderCharts();
+  else if (page === "recap") renderRecap();
   else renderHome();
   window.scrollTo(0, 0);
 }
@@ -816,6 +821,68 @@ function teamOptions(selected, placeholder) {
   return (placeholder ? `<option value="">${placeholder}</option>` : "") + confs.map((c) => `<optgroup label="${esc(c)}">${
     state.meta.teams.filter((t) => t.conf === c).sort((a, b) => a.name.localeCompare(b.name))
       .map((t) => `<option value="${t.id}" ${t.id === selected ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</optgroup>`).join("");
+}
+
+// ---------- daily recap (YouTube Short) ----------
+async function loadRecap() {
+  return (await fetch("data/recap.json", { cache: "no-cache" })).json();
+}
+
+async function renderRecapForVideo() {
+  const recap = await loadRecap();
+  await Recap.renderMode(recap, state.byId);
+}
+
+async function renderRecap() {
+  document.title = "Daily Recap · Nasta's Bracket Lab";
+  app.innerHTML = `<p class="loading">Loading…</p>`;
+  let recap;
+  try { recap = await loadRecap(); } catch { app.innerHTML = `<div class="empty">No recap yet. It's built every night.</div>`; return; }
+  if (!location.hash.startsWith("#/recap")) return;
+  const video = await fetch("shorts/latest.mp4", { method: "HEAD", cache: "no-cache" }).then((r) => r.ok).catch(() => false);
+  const post = `${recap.youtubeTitle}\n\n${recap.script}\n\n${recap.hashtags}`;
+  app.innerHTML = `
+    <h1 class="page-title">Daily Recap</h1>
+    <p class="page-sub">A 30-second YouTube Short built from last night's numbers (${esc(recap.resultsDate)} games), refreshed every night.</p>
+    <div class="rc-page">
+      <div>
+        <div class="rc-frame" id="rc-frame"></div>
+        <div class="rc-actions" style="padding:12px 0 0">
+          <button class="btn" id="rc-play">▶ Replay</button>
+          ${video ? `<a class="btn" href="shorts/latest.mp4" download="bracket-lab-${esc(recap.date)}.mp4">⬇ Download MP4</a>` : ""}
+        </div>
+      </div>
+      <div>
+        <section class="card">
+          <div class="card-head"><span>Voiceover Script</span><span class="dim-head">${recap.words} words · ${recap.seconds} s</span></div>
+          <div class="rc-script" id="rc-script">${recap.scenes.map((sc) => `<b>${esc(sc.kind.toUpperCase())}</b> (${sc.seconds}s): ${esc(sc.line)}`).join("\n\n")}</div>
+          <div class="rc-actions"><button class="btn" id="rc-copy">Copy script</button></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><span>Post Details</span></div>
+          <div class="rc-script"><b>Title:</b> ${esc(recap.youtubeTitle)}\n<b>Hashtags:</b> ${esc(recap.hashtags)}</div>
+          <div class="rc-actions"><button class="btn" id="rc-copy-post">Copy title + script + hashtags</button></div>
+        </section>
+        <div class="empty">${video ? "The MP4 has captions burned in. Add your voiceover in YouTube's Shorts editor or CapCut." :
+          "Each night the Claude job renders this as a 30-second MP4 (captions burned in) and sends it to you in the Claude app. Add your voiceover in YouTube's Shorts editor or CapCut."}</div>
+      </div>
+    </div>`;
+  const frame = document.getElementById("rc-frame");
+  const play = () => {
+    frame.innerHTML = Recap.stageHtml(recap, state.byId);
+    const stage = frame.firstElementChild;
+    const fit = () => { stage.style.transform = `scale(${frame.clientWidth / Recap.W})`; };
+    fit();
+    window.addEventListener("resize", fit);
+  };
+  play();
+  document.getElementById("rc-play").addEventListener("click", play);
+  const copy = (text, btn) => navigator.clipboard?.writeText(text).then(() => { btn.textContent = "Copied ✓"; setTimeout(() => (btn.textContent = btn.dataset.label), 1500); });
+  for (const [id, text] of [["rc-copy", recap.script], ["rc-copy-post", post]]) {
+    const btn = document.getElementById(id);
+    btn.dataset.label = btn.textContent;
+    btn.addEventListener("click", () => copy(text, btn));
+  }
 }
 
 boot().catch((e) => {

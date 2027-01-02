@@ -467,3 +467,79 @@ svg.chart .hbar.best { fill: var(--amber); }
 .bk-pair { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .bk-notice { margin-top: 4px; }
 .bk-grid > section.card.bk-region { margin-top: 0; }
+
+/* ---------- Daily Recap (YouTube Short stage, always the dark Hardwood look) ---------- */
+@keyframes rc-pop { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes rc-slide { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@keyframes rc-zoom { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes rc-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rc-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rc-show { 0% { opacity: 0; } 4% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes rc-hide { to { opacity: 0; } }
+.rc-stage {
+  position: relative; overflow: hidden; color: #fff; font-family: Inter, system-ui, sans-serif;
+  background: radial-gradient(circle at 20% 0%, #1e293b 0%, #111827 55%, #0b1220 100%);
+}
+.rc-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(135deg, rgba(255,255,255,.018) 0 2px, transparent 2px 14px); }
+.rc-top { position: absolute; top: 70px; left: 80px; right: 80px; display: flex; justify-content: space-between;
+  font: 600 34px/1 "Barlow Condensed", sans-serif; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,.75); z-index: 2; }
+.rc-top b { color: #f59e0b; }
+.rc-progress { position: absolute; top: 122px; left: 80px; right: 80px; height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; z-index: 2; }
+.rc-progress i { display: block; height: 100%; background: #f59e0b; border-radius: 3px; transform-origin: left; }
+.rc-scene { position: absolute; inset: 170px 80px 0; opacity: 0; display: flex; flex-direction: column; }
+.rc-center { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding-bottom: 420px; }
+.rc-kicker { font: 600 46px/1 "Barlow Condensed", sans-serif; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,.7); }
+.rc-hero { font: 700 170px/.92 "Barlow Condensed", sans-serif; text-transform: uppercase; margin: 20px 0 30px; }
+.rc-hero span { color: #f59e0b; }
+.rc-rule { width: 420px; height: 10px; background: #f59e0b; border-radius: 5px; transform-origin: left; margin-bottom: 36px; }
+.rc-sub { font: 600 56px/1.2 "Barlow Condensed", sans-serif; color: rgba(255,255,255,.9); text-transform: uppercase; letter-spacing: 1px; }
+.rc-h { font: 700 96px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; margin: 60px 0 44px; border-left: 14px solid #f59e0b; padding-left: 28px; }
+.rc-list { display: flex; flex-direction: column; gap: 34px; }
+.rc-game { position: relative; display: grid; grid-template-columns: 1fr 240px 1fr; align-items: center; gap: 10px;
+  background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.1); border-radius: 30px; padding: 34px 20px; }
+.rc-game.upset { border-color: #f59e0b; background: rgba(245,158,11,.1); }
+.rc-side { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; min-width: 0; }
+.rc-side.dim { opacity: .65; }
+.rc-logo { width: 150px; height: 150px; object-fit: contain; }
+.rc-logo.sm { width: 92px; height: 92px; }
+.rc-logo.lg { width: 230px; height: 230px; }
+.rc-nm { font: 700 46px/1.05 "Barlow Condensed", sans-serif; text-transform: uppercase; }
+.rc-rk { font: 500 30px/1 Inter, sans-serif; color: rgba(255,255,255,.65); }
+.rc-mid { text-align: center; }
+.rc-score { font: 700 76px/1 "Barlow Condensed", sans-serif; }
+.rc-def { font: 500 30px/1.4 Inter, sans-serif; color: rgba(255,255,255,.6); }
+.rc-tag { position: absolute; top: -22px; left: 30px; background: #f59e0b; color: #111827; font: 700 30px/1 "Barlow Condensed", sans-serif;
+  text-transform: uppercase; letter-spacing: 1px; padding: 10px 18px; border-radius: 10px; }
+.rc-empty { font: 600 60px/1.2 "Barlow Condensed", sans-serif; color: rgba(255,255,255,.7); }
+.rc-colhead { font: 700 52px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: 1px; margin: 26px 0 18px; }
+.rc-colhead.up { color: #22c55e; }
+.rc-colhead.down { color: #fb7c4a; }
+.rc-move, .rc-brow { display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 24px; margin-bottom: 22px; }
+.rc-move { grid-template-columns: 92px 300px 1fr auto; }
+.rc-mname { font: 700 50px/1.05 "Barlow Condensed", sans-serif; text-transform: uppercase; }
+.rc-bar { height: 26px; background: rgba(255,255,255,.1); border-radius: 13px; overflow: hidden; }
+.rc-bar i { display: block; height: 100%; border-radius: 13px; transform-origin: left; }
+.rc-move.up .rc-bar i { background: #22c55e; }
+.rc-move.down .rc-bar i { background: #fb7c4a; }
+.rc-mval { font: 500 36px/1 Inter, sans-serif; color: rgba(255,255,255,.75); white-space: nowrap; }
+.rc-mval b { color: #fff; font-size: 46px; }
+.rc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.rc-seed { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.1); border-radius: 30px; padding: 40px 16px 34px; }
+.rc-seed.new { border-color: #f59e0b; background: rgba(245,158,11,.12); }
+.rc-bcol { margin-bottom: 20px; }
+.rc-chip { font: 700 46px/1 "Barlow Condensed", sans-serif; padding: 12px 22px; border-radius: 14px; }
+.rc-bcol.up .rc-chip { background: rgba(34,197,94,.18); color: #4ade80; }
+.rc-bcol.down .rc-chip { background: rgba(251,124,74,.18); color: #fb923c; }
+.rc-caption { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; padding: 30px 34px;
+  background: rgba(0,0,0,.55); border-radius: 26px; font: 600 48px/1.25 Inter, sans-serif; }
+
+/* Recap page (preview) */
+.rc-page { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .rc-page { grid-template-columns: minmax(0, 1fr); } }
+.rc-frame { position: relative; width: 100%; aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; background: #111827; box-shadow: var(--shadow); }
+.rc-frame .rc-stage { transform-origin: top left; position: absolute; top: 0; left: 0; }
+.rc-script { white-space: pre-wrap; font-size: 15px; line-height: 1.6; padding: 14px; }
+.rc-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 14px 14px; }
+body.rc-render { margin: 0; background: #111827; overflow: hidden; }
